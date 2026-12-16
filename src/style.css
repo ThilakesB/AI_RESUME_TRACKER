@@ -497,11 +497,6 @@ footer {
   opacity: 0;
   width: 1px;
 }
-.sample,
-.sample button {
-  font-size: 13px;
-  display: inline-block;
-}
 [role="alert"] {
   color: #bb3030;
 }
@@ -622,4 +617,57 @@ footer {
   .card strong {
     font-size: 18px;
   }
+}
+.views {
+  width: fit-content;
+  margin-top: 20px;
+}
+.openings .search {
+  width: min(100%, 340px);
+}
+.openings .tools {
+  flex-wrap: wrap;
+}
+.openings .tools p {
+  margin: 0;
+  font-size: 13px;
+}
+.openings a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #254cdb;
+  text-decoration: none;
+}
+.openings a:hover {
+  text-decoration: underline;
+}
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.results article {
+  padding: 20px 20px 8px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.results small {
+  white-space: nowrap;
+  color: #697281;
+  font-weight: 450;
+}
+.results h2 {
+  margin-top: 18px;
+  font-size: 18px;
+}
+.results .foot {
+  margin-top: auto;
+  height: 60px;
+}
+.results button {
+  height: 34px;
 }

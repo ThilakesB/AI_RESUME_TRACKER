@@ -24,6 +24,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "openings": "node --use-env-proxy --use-system-ca scripts/openings.mjs",
     "check": "tsc --noEmit"
   }
 }
