@@ -95,7 +95,9 @@ function Review({ terms, text }: { terms: string; text: string }) {
 }
 function App() {
   const [data, setData] = useState<Data>(() => loadData(key));
-  const [discover, browse] = useState(data.jobs.length === 0);
+  const [view, browse] = useState(
+    data.watch ? "agent" : data.jobs.length ? "board" : "find",
+  );
   const [page, setPage] = useState(0),
     [modal, show] = useState(""),
     [list, setList] = useState(false),
@@ -355,22 +357,33 @@ function App() {
           <>
             <div className="switch views">
               <button
-                className={!discover ? "chosen" : ""}
-                onClick={() => browse(false)}
+                className={view === "board" ? "chosen" : ""}
+                onClick={() => browse("board")}
               >
                 My jobs ({jobs.length})
               </button>
               <button
-                className={discover ? "chosen" : ""}
-                onClick={() => browse(true)}
+                className={view === "find" ? "chosen" : ""}
+                onClick={() => browse("find")}
               >
                 Find jobs
               </button>
+              <button
+                className={view === "agent" ? "chosen" : ""}
+                onClick={() => browse("agent")}
+              >
+                AI agent
+              </button>
             </div>
-            {discover ? (
+            {view !== "board" ? (
               <Openings
                 jobs={jobs}
-                onSave={({ company, title, location, url }) => {
+                agent={view === "agent"}
+                resumes={resumes}
+                watch={data.watch}
+                onWatch={(watch) => save({ watch })}
+                onUpload={() => upload()}
+                onSave={({ company, title, location, url }, selected) => {
                   if (jobs.some((j) => j.url === url)) return;
                   save({
                     jobs: [
@@ -380,7 +393,7 @@ function App() {
                         title,
                         location,
                         url,
-                        resume: resumes[0]?.id || "",
+                        resume: selected ?? resumes[0]?.id ?? "",
                       },
                       ...jobs,
                     ],
@@ -666,6 +679,10 @@ function App() {
                           "Delete this resume and unlink it from jobs?",
                         ) &&
                         save({
+                          watch:
+                            data.watch?.resume === resume.id
+                              ? undefined
+                              : data.watch,
                           resumes: resumes.filter((r) => r.id !== resume.id),
                           jobs: jobs.map((j) =>
                             j.resume === resume.id ? { ...j, resume: "" } : j,
@@ -688,7 +705,7 @@ function App() {
                   e.preventDefault();
                   save({ jobs: [job, ...jobs.filter((j) => j.id !== job.id)] });
                   setPage(0);
-                  browse(false);
+                  browse("board");
                   search("");
                   filter("");
                 }}

@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { Bookmark, Check, ExternalLink, Search } from "lucide-react";
+import { Agent, type AgentProps } from "./Agent";
 import type { Job } from "./data";
 
 const source = "https://github.com/SimplifyJobs/New-Grad-Positions";
 const feed =
   "https://raw.githubusercontent.com/SimplifyJobs/New-Grad-Positions/dev/.github/scripts/listings.json";
-type Listing = Pick<Job, "company" | "title" | "url" | "location"> & {
+export type Listing = Pick<Job, "company" | "title" | "url" | "location"> & {
   posted: number;
+  category: string;
+  degrees: string[];
 };
 async function load(signal: AbortSignal) {
   const snapshot = await fetch("./openings.json", {
@@ -52,7 +55,17 @@ async function load(signal: AbortSignal) {
       : "";
     const previous = unique.get(url);
     if (!previous || previous.posted < posted)
-      unique.set(url, { company, title, url, posted, location });
+      unique.set(url, {
+        company,
+        title,
+        url,
+        posted,
+        location,
+        degrees: Array.isArray(row.degrees)
+          ? row.degrees.filter((d) => typeof d === "string")
+          : [],
+        category: typeof row.category === "string" ? row.category : "",
+      });
   }
   return {
     rows: [...unique.values()].sort((a, b) => b.posted - a.posted),
@@ -60,13 +73,7 @@ async function load(signal: AbortSignal) {
   };
 }
 
-export function Openings({
-  jobs,
-  onSave,
-}: {
-  jobs: Job[];
-  onSave: (item: Listing) => void;
-}) {
+export function Openings({ agent, ...props }: AgentProps & { agent: boolean }) {
   const [result, setRows] = useState<{ rows: Listing[]; updated: string }>(),
     [failed, setFailed] = useState(false),
     [attempt, retry] = useState(0);
@@ -91,6 +98,12 @@ export function Openings({
       controller.abort();
     };
   }, [attempt]);
+  useEffect(() => {
+    if (!agent || !props.watch) return;
+    const timer = setInterval(() => retry((n) => n + 1), 60 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [agent, props.watch]);
+  const { jobs, onSave } = props;
   const saved = new Set(jobs.map((j) => j.url));
   const terms = query.toLowerCase().trim().split(/\s+/);
   const filtered = result?.rows.filter((j) => {
@@ -100,18 +113,20 @@ export function Openings({
   return (
     <section className="openings">
       <div className="tools">
-        <label className="search">
-          <Search />
-          <input
-            aria-label="Search openings"
-            value={query}
-            placeholder="Search title, company or location"
-            onChange={(e) => {
-              search(e.target.value);
-              limit(12);
-            }}
-          />
-        </label>
+        {!agent && (
+          <label className="search">
+            <Search />
+            <input
+              aria-label="Search openings"
+              value={query}
+              placeholder="Search title, company or location"
+              onChange={(e) => {
+                search(e.target.value);
+                limit(12);
+              }}
+            />
+          </label>
+        )}
         <p>
           New-grad roles from{" "}
           <a href={source} target="_blank" rel="noreferrer">
@@ -129,6 +144,8 @@ export function Openings({
         </div>
       ) : !filtered ? (
         <p role="status">Loading openings…</p>
+      ) : agent && result ? (
+        <Agent {...props} rows={result.rows} />
       ) : !filtered.length ? (
         <p>No openings found.</p>
       ) : (

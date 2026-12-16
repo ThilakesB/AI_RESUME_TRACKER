@@ -15,7 +15,15 @@ export type Job = {
   url: string;
 };
 export type Resume = { id: string; name: string; text: string };
-export type Data = { jobs: Job[]; resumes: Resume[] };
+export type Watch = {
+  resume: string;
+  goal: string;
+  degree: string;
+  location: string;
+  similar: string;
+  hidden: string[];
+};
+export type Data = { jobs: Job[]; resumes: Resume[]; watch?: Watch };
 export const today = () => new Date().toLocaleDateString("sv-SE");
 // getRandomValues also works on plain HTTP development hosts.
 export function newId() {

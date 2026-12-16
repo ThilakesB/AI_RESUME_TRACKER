@@ -7,13 +7,25 @@ if (!response.ok) throw new Error("Job feed returned " + response.status);
 const rows = await response.json();
 const listings = rows
   .filter((j) => j.active === true && j.is_visible === true)
-  .map(({ title, company_name, locations, date_posted, url }) => ({
-    title,
-    company_name,
-    locations,
-    date_posted,
-    url,
-  }));
+  .map(
+    ({
+      title,
+      company_name,
+      category,
+      degrees,
+      locations,
+      date_posted,
+      url,
+    }) => ({
+      title,
+      company_name,
+      category,
+      degrees,
+      locations,
+      date_posted,
+      url,
+    }),
+  );
 await writeFile(
   "public/openings.json",
   JSON.stringify({ updated: new Date().toISOString(), listings }),

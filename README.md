@@ -11,3 +11,11 @@ Paste a job description and select Extract keywords. winkNLP uses an English par
 Company icons include artwork from [Simple Icons](https://simpleicons.org/). Company names and marks belong to their respective owners.
 
 Original [Resume Classification System design](https://www.figma.com/design/yYA8EF4A8JWqsPtQiBuGlc/Resume-Classification-System).
+
+## Job search agent
+
+Open Job tracker → AI agent, select a resume and optionally specify a target role, location and degree. Find matches saves the search locally. The agent scans when opened and checks for refreshed listings hourly while open. It skips tracked or hidden postings, ranks up to 30 roles and links to the employer. More like this uses a selected title as an additional search signal. Stop search clears the saved rules and feedback.
+
+A browser worker compares excerpts from your resume with titles and categories using MinishLab’s MIT-licensed potion-base-8M Model2Vec model, packaged by mini-semantic-search at 2-bit precision. The model runs locally. Location and listed degree filters are strict. Ranking uses semantic similarity and shared title words. The feed does not contain full job descriptions. Check the employer's requirements and use Match report for a pasted posting. No applications are sent.
+
+Run the model checks with `node --test tests/agent.test.mjs` on Node 24.
