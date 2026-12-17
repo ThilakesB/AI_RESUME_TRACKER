@@ -15,7 +15,15 @@ export type Job = {
   url: string;
 };
 export type Resume = { id: string; name: string; text: string };
-export type Data = { jobs: Job[]; resumes: Resume[]; demo: boolean };
+export type Watch = {
+  resume: string;
+  goal: string;
+  degree: string;
+  location: string;
+  similar: string;
+  hidden: string[];
+};
+export type Data = { jobs: Job[]; resumes: Resume[]; watch?: Watch };
 export const today = () => new Date().toLocaleDateString("sv-SE");
 // getRandomValues also works on plain HTTP development hosts.
 export function newId() {
@@ -29,7 +37,7 @@ export function blank(): Job {
     company: "",
     title: "",
     location: "",
-    mode: "Remote",
+    mode: "Unspecified",
     salary: "",
     stage: 0,
     date: today(),
@@ -40,179 +48,34 @@ export function blank(): Job {
     url: "",
   };
 }
-const skills =
-  "Figma, Prototyping, Design systems, User research, Wireframing, Accessibility, Usability testing, Interaction design, Typography, UI design, UX design, Mobile design, Product strategy".split(
-    ", ",
-  );
-const gaps = [
-  "Framer",
-  "SQL",
-  "Analytics",
-  "HTML",
-  "CSS",
-  "Motion design",
-  "Illustration",
-  "Branding",
-];
-export function example(): Data {
-  const rows: [
-    string,
-    string,
-    string,
-    string,
-    string,
-    number,
-    number,
-    number,
-    number,
-  ][] = [
-    [
-      "Figma",
-      "Senior Product Designer",
-      "San Francisco, CA",
-      "Hybrid",
-      "$165k – $210k",
-      0,
-      0,
-      11,
-      1,
-    ],
-    [
-      "Linear",
-      "Product Designer",
-      "United States",
-      "Remote",
-      "$150k – $190k",
-      0,
-      1,
-      6,
-      1,
-    ],
-    [
-      "Airbnb",
-      "Experience Designer",
-      "New York, NY",
-      "On-site",
-      "$145k – $185k",
-      0,
-      2,
-      7,
-      3,
-    ],
-    ["Framer", "Visual Designer", "Amsterdam, NL", "Hybrid", "", 0, 5, 5, 2],
-    [
-      "Stripe",
-      "Product Designer, Growth",
-      "Seattle, WA",
-      "Hybrid",
-      "$160k – $205k",
-      1,
-      1,
-      9,
-      2,
-    ],
-    [
-      "Notion",
-      "Senior UX Designer",
-      "San Francisco, CA",
-      "On-site",
-      "$170k – $220k",
-      1,
-      3,
-      7,
-      1,
-    ],
-    [
-      "Dropbox",
-      "Product Designer",
-      "United States",
-      "Remote",
-      "$142k – $183k",
-      1,
-      4,
-      7,
-      2,
-    ],
-    ["Vercel", "Design Engineer", "United States", "Remote", "", 1, 6, 5, 3],
-    [
-      "Spotify",
-      "Product Designer II",
-      "New York, NY",
-      "Hybrid",
-      "$155k – $195k",
-      2,
-      2,
-      10,
-      1,
-    ],
-    [
-      "Loom",
-      "Senior Product Designer",
-      "United States",
-      "Remote",
-      "$165k – $200k",
-      2,
-      5,
-      5,
-      1,
-    ],
-    [
-      "Pinterest",
-      "UX Designer",
-      "San Francisco, CA",
-      "Hybrid",
-      "$135k – $175k",
-      2,
-      7,
-      8,
-      3,
-    ],
-    [
-      "Shopify",
-      "Staff Product Designer",
-      "United States",
-      "Remote",
-      "$180k – $230k",
-      3,
-      1,
-      13,
-      1,
-    ],
-  ];
-  return {
-    demo: true,
-    resumes: [
-      {
-        id: "sample",
-        name: "Product Design · Sample",
-        text: "Product designer\nSkills: " + skills.join(", "),
-      },
-    ],
-    jobs: rows.map(
-      ([company, title, location, mode, salary, stage, days, m, n], i) => {
-        const date = new Date();
-        date.setDate(date.getDate() - days);
-        const terms = [
-          ...skills.slice(0, m),
-          ...gaps.slice(i % 5, (i % 5) + n),
-        ].join(", ");
-        return {
-          ...blank(),
-          id: "sample-" + i,
-          company,
-          title,
-          location,
-          mode,
-          salary,
-          stage,
-          date: date.toLocaleDateString("sv-SE"),
-          terms,
-          description: "Skills: " + terms,
-          resume: "sample",
-        };
-      },
-    ),
+export function loadData(key: string): Data {
+  const saved = localStorage.getItem(key);
+  if (saved) return JSON.parse(saved);
+  // Keep the original workspace intact while migrating personal entries.
+  const old: Data = JSON.parse(localStorage.getItem("folio.v1") || "null") ?? {
+    jobs: [],
+    resumes: [],
   };
+  const resumes = old.resumes.filter(
+    (r) =>
+      r.id !== "sample" ||
+      r.name !== "Product Design · Sample" ||
+      !r.text.startsWith(
+        "Product designer\nSkills: Figma, Prototyping, Design systems",
+      ),
+  );
+  const jobs = old.jobs
+    .filter(
+      (j) =>
+        !/^sample-\d+$/.test(j.id) ||
+        j.notes ||
+        j.url ||
+        !j.description.startsWith("Skills: "),
+    )
+    .map((j) =>
+      resumes.some((r) => r.id === j.resume) ? j : { ...j, resume: "" },
+    );
+  return { jobs, resumes };
 }
 const normalize = (s: string) =>
   s

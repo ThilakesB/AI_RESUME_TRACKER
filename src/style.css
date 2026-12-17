@@ -497,11 +497,6 @@ footer {
   opacity: 0;
   width: 1px;
 }
-.sample,
-.sample button {
-  font-size: 13px;
-  display: inline-block;
-}
 [role="alert"] {
   color: #bb3030;
 }
@@ -621,5 +616,120 @@ footer {
   }
   .card strong {
     font-size: 18px;
+  }
+}
+.views {
+  width: fit-content;
+  margin-top: 20px;
+}
+.openings .search {
+  width: min(100%, 340px);
+}
+.openings .tools {
+  flex-wrap: wrap;
+}
+.openings .tools p {
+  margin: 0;
+  font-size: 13px;
+}
+.openings a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #254cdb;
+  text-decoration: none;
+}
+.openings a:hover {
+  text-decoration: underline;
+}
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.results article {
+  padding: 20px 20px 8px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.results small {
+  white-space: nowrap;
+  color: #697281;
+  font-weight: 450;
+}
+.results h2 {
+  margin-top: 18px;
+  font-size: 18px;
+}
+.results .foot {
+  margin-top: auto;
+  height: 60px;
+}
+.results button {
+  height: 34px;
+}
+.agentBox {
+  background: #f6f8fc;
+  border: 1px solid #e0e6ef;
+  padding: 22px;
+  border-radius: 14px;
+  margin-bottom: 24px;
+}
+.agentBox form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.agentBox label {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+.agentBox input,
+.agentBox select {
+  height: 40px;
+}
+.feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+  color: #596474;
+  margin-top: 16px;
+}
+.feedback button {
+  height: auto;
+  min-height: 32px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.evidence {
+  border-left: 2px solid #9aaff9;
+  padding-left: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.evidence p {
+  margin: 4px 0;
+}
+.similar {
+  color: #244cdb;
+  margin: 12px 0;
+}
+.views {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+@media (max-width: 480px) {
+  .views button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .agentBox form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 }

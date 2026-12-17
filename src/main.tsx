@@ -30,7 +30,7 @@ import {
   type Data,
   type Job,
   type Resume,
-  example,
+  loadData,
   blank,
   newId,
   match,
@@ -40,7 +40,8 @@ import {
 import { read } from "./files";
 import "@fontsource-variable/inter";
 import "./style.css";
-const key = "folio.v1";
+import { Openings } from "./Openings";
+const key = "folio.v2";
 const icons = [Bookmark, Send, MessagesSquare, PartyPopper];
 const modes = ["Remote", "Hybrid", "On-site", "Unspecified"];
 const logos = import.meta.glob<string>("./logos/*.svg", {
@@ -93,8 +94,9 @@ function Review({ terms, text }: { terms: string; text: string }) {
   );
 }
 function App() {
-  const [data, setData] = useState<Data>(
-    () => JSON.parse(localStorage.getItem(key) || "null") ?? example(),
+  const [data, setData] = useState<Data>(() => loadData(key));
+  const [view, browse] = useState(
+    data.watch ? "agent" : data.jobs.length ? "board" : "find",
   );
   const [page, setPage] = useState(0),
     [modal, show] = useState(""),
@@ -331,7 +333,9 @@ function App() {
             aria-label="Workspace"
             onClick={() => open("Workspace")}
           >
-            <span>JD</span>
+            <span>
+              <BriefcaseBusiness />
+            </span>
             <ChevronDown />
           </button>
         </div>
@@ -351,121 +355,174 @@ function App() {
         </div>
         {page === 0 ? (
           <>
-            <div className="tools">
-              <label className="search">
-                <Search />
-                <input
-                  aria-label="Search jobs"
-                  placeholder="Search jobs..."
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
-                />
-              </label>
-              {["Filter", "Sort"].map((s, i) => (
-                <div className="drop" key={s}>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggle(menu === s ? "" : s);
-                    }}
-                  >
-                    {i ? <ArrowUpDown /> : <SlidersHorizontal />}
-                    {i ? (sort === "Newest" ? s : sort) : mode || s}
-                    <ChevronDown />
-                  </button>
-                  {menu === s && (
-                    <div className="menu">
-                      {(i
-                        ? ["Newest", "Oldest", "Best match", "Company"]
-                        : ["All arrangements", ...modes]
-                      ).map((v, k) => (
-                        <button
-                          key={v}
-                          onClick={() => (i ? order(v) : filter(k ? v : ""))}
-                        >
-                          {v}
-                          {(i ? sort === v : mode === (k ? v : "")) && (
-                            <Check />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              ))}
-              <div className="switch end">
-                <button
-                  className={!list ? "chosen" : ""}
-                  onClick={() => setList(false)}
-                >
-                  <Columns3 />
-                  Board
-                </button>
-                <button
-                  className={list ? "chosen" : ""}
-                  onClick={() => setList(true)}
-                >
-                  <List />
-                  List
-                </button>
-              </div>
+            <div className="switch views">
+              <button
+                className={view === "board" ? "chosen" : ""}
+                onClick={() => browse("board")}
+              >
+                My jobs ({jobs.length})
+              </button>
+              <button
+                className={view === "find" ? "chosen" : ""}
+                onClick={() => browse("find")}
+              >
+                Find jobs
+              </button>
+              <button
+                className={view === "agent" ? "chosen" : ""}
+                onClick={() => browse("agent")}
+              >
+                AI agent
+              </button>
             </div>
-            {!visible.length && jobs.length > 0 ? (
-              <p>
-                No jobs match your search.{" "}
-                <button
-                  onClick={() => {
-                    filter("");
-                    search("");
-                  }}
-                >
-                  Clear filters
-                </button>
-              </p>
-            ) : list ? (
-              <section className="list">
-                {visible.length
-                  ? visible.map(card)
-                  : "Add a job to get started."}
-              </section>
+            {view !== "board" ? (
+              <Openings
+                jobs={jobs}
+                agent={view === "agent"}
+                resumes={resumes}
+                watch={data.watch}
+                onWatch={(watch) => save({ watch })}
+                onUpload={() => upload()}
+                onSave={({ company, title, location, url }, selected) => {
+                  if (jobs.some((j) => j.url === url)) return;
+                  save({
+                    jobs: [
+                      {
+                        ...blank(),
+                        company,
+                        title,
+                        location,
+                        url,
+                        resume: selected ?? resumes[0]?.id ?? "",
+                      },
+                      ...jobs,
+                    ],
+                  });
+                  search("");
+                  filter("");
+                }}
+              />
             ) : (
-              <section className="board">
-                {stages.map((s, i) => {
-                  const items = visible.filter((j) => j.stage === i),
-                    Icon = icons[i];
-                  return (
-                    <section
-                      key={s}
-                      className={"lane lane" + i}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        move(e.dataTransfer.getData("text/plain"), i);
+              <>
+                <div className="tools">
+                  <label className="search">
+                    <Search />
+                    <input
+                      aria-label="Search jobs"
+                      placeholder="Search jobs..."
+                      value={query}
+                      onChange={(e) => search(e.target.value)}
+                    />
+                  </label>
+                  {["Filter", "Sort"].map((s, i) => (
+                    <div className="drop" key={s}>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggle(menu === s ? "" : s);
+                        }}
+                      >
+                        {i ? <ArrowUpDown /> : <SlidersHorizontal />}
+                        {i ? (sort === "Newest" ? s : sort) : mode || s}
+                        <ChevronDown />
+                      </button>
+                      {menu === s && (
+                        <div className="menu">
+                          {(i
+                            ? ["Newest", "Oldest", "Best match", "Company"]
+                            : ["All arrangements", ...modes]
+                          ).map((v, k) => (
+                            <button
+                              key={v}
+                              onClick={() =>
+                                i ? order(v) : filter(k ? v : "")
+                              }
+                            >
+                              {v}
+                              {(i ? sort === v : mode === (k ? v : "")) && (
+                                <Check />
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  <div className="switch end">
+                    <button
+                      className={!list ? "chosen" : ""}
+                      onClick={() => setList(false)}
+                    >
+                      <Columns3 />
+                      Board
+                    </button>
+                    <button
+                      className={list ? "chosen" : ""}
+                      onClick={() => setList(true)}
+                    >
+                      <List />
+                      List
+                    </button>
+                  </div>
+                </div>
+                {!visible.length && jobs.length > 0 ? (
+                  <p>
+                    No jobs match your search.{" "}
+                    <button
+                      onClick={() => {
+                        filter("");
+                        search("");
                       }}
                     >
-                      <h2>
-                        <Icon />
-                        {s}
-                        <small>{items.length}</small>
-                        <button
-                          className="plain end"
-                          aria-label={"Add to " + s}
-                          onClick={() => edit(undefined, i)}
+                      Clear filters
+                    </button>
+                  </p>
+                ) : list ? (
+                  <section className="list">
+                    {visible.length
+                      ? visible.map(card)
+                      : "Add a job to get started."}
+                  </section>
+                ) : (
+                  <section className="board">
+                    {stages.map((s, i) => {
+                      const items = visible.filter((j) => j.stage === i),
+                        Icon = icons[i];
+                      return (
+                        <section
+                          key={s}
+                          className={"lane lane" + i}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            move(e.dataTransfer.getData("text/plain"), i);
+                          }}
                         >
-                          <Plus />
-                        </button>
-                      </h2>
-                      {items.map(card)}
-                      <button
-                        className="add"
-                        onClick={() => edit(undefined, i)}
-                      >
-                        <Plus /> Add job
-                      </button>
-                    </section>
-                  );
-                })}
-              </section>
+                          <h2>
+                            <Icon />
+                            {s}
+                            <small>{items.length}</small>
+                            <button
+                              className="plain end"
+                              aria-label={"Add to " + s}
+                              onClick={() => edit(undefined, i)}
+                            >
+                              <Plus />
+                            </button>
+                          </h2>
+                          {items.map(card)}
+                          <button
+                            className="add"
+                            onClick={() => edit(undefined, i)}
+                          >
+                            <Plus /> Add job
+                          </button>
+                        </section>
+                      );
+                    })}
+                  </section>
+                )}
+              </>
             )}
           </>
         ) : page === 1 ? (
@@ -523,14 +580,6 @@ function App() {
             </button>
           </section>
         )}
-        {data.demo && (
-          <p className="sample">
-            Sample workspace ·{" "}
-            <button className="plain" onClick={() => open("Workspace")}>
-              Manage data
-            </button>
-          </p>
-        )}
         {error && !modal && <p role="alert">{error}</p>}
       </main>
       <Dialog.Root open={!!modal} onOpenChange={() => !busy && show("")}>
@@ -549,30 +598,6 @@ function App() {
                   Jobs and resumes are stored only in this browser. Clearing
                   site data removes them.
                 </p>
-                {data.demo && (
-                  <button
-                    onClick={() => {
-                      if (
-                        confirm(
-                          "Remove sample applications and the sample resume?",
-                        )
-                      ) {
-                        save({
-                          demo: false,
-                          jobs: jobs
-                            .filter((j) => !j.id.startsWith("sample-"))
-                            .map((j) =>
-                              j.resume === "sample" ? { ...j, resume: "" } : j,
-                            ),
-                          resumes: resumes.filter((r) => r.id !== "sample"),
-                        });
-                        setPage(0);
-                      }
-                    }}
-                  >
-                    Remove sample data
-                  </button>
-                )}
               </>
             ) : modal === "How Folio works" ? (
               <p>
@@ -654,6 +679,10 @@ function App() {
                           "Delete this resume and unlink it from jobs?",
                         ) &&
                         save({
+                          watch:
+                            data.watch?.resume === resume.id
+                              ? undefined
+                              : data.watch,
                           resumes: resumes.filter((r) => r.id !== resume.id),
                           jobs: jobs.map((j) =>
                             j.resume === resume.id ? { ...j, resume: "" } : j,
@@ -676,6 +705,7 @@ function App() {
                   e.preventDefault();
                   save({ jobs: [job, ...jobs.filter((j) => j.id !== job.id)] });
                   setPage(0);
+                  browse("board");
                   search("");
                   filter("");
                 }}
